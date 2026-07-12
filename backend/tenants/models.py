@@ -38,3 +38,17 @@ class Tenant(UUIDModel):
 
     def __str__(self):
         return self.name
+
+class Hub(UUIDModel):
+    tenant = models.ForeignKey(Tenant, on_delete=models.CASCADE, related_name='hubs')
+    name = models.CharField(max_length=100)
+    
+    # Optional location details
+    wilaya = models.ForeignKey('reference.Wilaya', on_delete=models.SET_NULL, null=True, blank=True)
+    
+    objects = models.Manager()
+    from core.managers import TenantManager
+    tenant_objects = TenantManager()
+
+    def __str__(self):
+        return f"{self.name} ({self.tenant.slug})"

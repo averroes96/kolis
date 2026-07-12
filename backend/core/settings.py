@@ -40,6 +40,12 @@ INSTALLED_APPS = [
     'rest_framework',
     'users',
     'tenants',
+    'reference',
+    'pricing',
+    'sellers',
+    'shipments',
+    'dispatch',
+    'ledger',
 ]
 
 MIDDLEWARE = [
