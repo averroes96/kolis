@@ -1,20 +1,19 @@
 from rest_framework import serializers
-from .models import PricingZone, PricingRule, PricingRuleSurcharge
+from .models import Zone, PricingGrid, PricingRule
 
-class PricingZoneSerializer(serializers.ModelSerializer):
+class ZoneSerializer(serializers.ModelSerializer):
     class Meta:
-        model = PricingZone
+        model = Zone
         fields = '__all__'
+        read_only_fields = ('tenant',)
 
-class PricingRuleSurchargeSerializer(serializers.ModelSerializer):
+class PricingGridSerializer(serializers.ModelSerializer):
     class Meta:
-        model = PricingRuleSurcharge
+        model = PricingGrid
         fields = '__all__'
+        read_only_fields = ('tenant',)
 
 class PricingRuleSerializer(serializers.ModelSerializer):
-    surcharges = PricingRuleSurchargeSerializer(many=True, read_only=True)
-    
     class Meta:
         model = PricingRule
         fields = '__all__'
-        read_only_fields = ('tenant',)

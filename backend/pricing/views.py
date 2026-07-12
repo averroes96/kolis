@@ -1,12 +1,21 @@
 from rest_framework import viewsets
-from .models import PricingZone, PricingRule
-from .serializers import PricingZoneSerializer, PricingRuleSerializer
+from .models import Zone, PricingGrid, PricingRule
+from .serializers import ZoneSerializer, PricingGridSerializer, PricingRuleSerializer
 
-class PricingZoneViewSet(viewsets.ModelViewSet):
-    serializer_class = PricingZoneSerializer
+class ZoneViewSet(viewsets.ModelViewSet):
+    serializer_class = ZoneSerializer
     
     def get_queryset(self):
-        return PricingZone.tenant_objects.all()
+        return Zone.tenant_objects.all()
+
+    def perform_create(self, serializer):
+        serializer.save(tenant=self.request.tenant)
+
+class PricingGridViewSet(viewsets.ModelViewSet):
+    serializer_class = PricingGridSerializer
+    
+    def get_queryset(self):
+        return PricingGrid.tenant_objects.all()
 
     def perform_create(self, serializer):
         serializer.save(tenant=self.request.tenant)
@@ -15,7 +24,4 @@ class PricingRuleViewSet(viewsets.ModelViewSet):
     serializer_class = PricingRuleSerializer
     
     def get_queryset(self):
-        return PricingRule.tenant_objects.all()
-
-    def perform_create(self, serializer):
-        serializer.save(tenant=self.request.tenant)
+        return PricingRule.objects.filter(grid__tenant=self.request.tenant)

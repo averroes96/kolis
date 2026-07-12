@@ -24,7 +24,7 @@ from shipments.views import ShipmentViewSet
 from dispatch import views as dispatch_views
 from dispatch.views import RunsheetViewSet
 from tenants.views import TenantViewSet, HubViewSet
-from pricing.views import PricingZoneViewSet, PricingRuleViewSet
+from pricing.views import ZoneViewSet, PricingGridViewSet, PricingRuleViewSet
 from sellers.views import SellerLinkViewSet
 from ledger.views import LedgerEntryViewSet, PayoutStatementViewSet
 
@@ -33,7 +33,8 @@ router.register(r'shipments', ShipmentViewSet, basename='shipment')
 router.register(r'runsheets', RunsheetViewSet, basename='runsheet')
 router.register(r'tenants', TenantViewSet, basename='tenant')
 router.register(r'hubs', HubViewSet, basename='hub')
-router.register(r'pricing-zones', PricingZoneViewSet, basename='pricingzone')
+router.register(r'zones', ZoneViewSet, basename='zone')
+router.register(r'pricing-grids', PricingGridViewSet, basename='pricinggrid')
 router.register(r'pricing-rules', PricingRuleViewSet, basename='pricingrule')
 router.register(r'sellers', SellerLinkViewSet, basename='seller')
 router.register(r'ledger', LedgerEntryViewSet, basename='ledger')
