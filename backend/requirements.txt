@@ -7,3 +7,4 @@ django-environ
 gunicorn
 djangorestframework-simplejwt
 uuid6
+django-cors-headers

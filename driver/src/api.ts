@@ -24,6 +24,7 @@ api.interceptors.response.use(
       originalRequest._retry = true;
       try {
         const refreshToken = useAuthStore.getState().refreshToken;
+        if (!refreshToken) throw new Error("No refresh token");
         const res = await axios.post('http://localhost:8000/api/v1/auth/refresh/', {
           refresh: refreshToken,
         });

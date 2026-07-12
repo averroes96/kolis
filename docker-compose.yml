@@ -59,7 +59,7 @@ services:
       - ./frontend:/app
     ports:
       - "5173:5173"
-    command: sh -c "npm install && npm run dev -- --host 0.0.0.0 --port 5173"
+    command: sh -c "npm install && npm run dev -- --host 0.0.0.0 --port 5173 --force"
     depends_on:
       - backend
 
@@ -70,7 +70,7 @@ services:
       - ./driver:/app
     ports:
       - "5174:5174"
-    command: sh -c "npm install && npm run dev -- --host 0.0.0.0 --port 5174"
+    command: sh -c "npm install && npm run dev -- --host 0.0.0.0 --port 5174 --force"
     depends_on:
       - backend
 
