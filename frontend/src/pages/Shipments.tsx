@@ -6,10 +6,8 @@ export default function Shipments() {
   const { data, isLoading } = useQuery({
     queryKey: ['shipments'],
     queryFn: async () => {
-      return [
-        { id: '1', tracking_code: 'DZ-ABCD123', recipient_name: 'Ahmed K.', status: 'draft', commune: 'Bab Ezzouar', cod_amount: 4500 },
-        { id: '2', tracking_code: 'DZ-XYZ987', recipient_name: 'Sara M.', status: 'dispatched', commune: 'Dar El Beida', cod_amount: 12000 },
-      ];
+      const res = await api.get('/shipments/');
+      return res.data.results || res.data;
     }
   });
 
@@ -29,6 +27,12 @@ export default function Shipments() {
           <button className="flex items-center px-4 py-2 bg-white border border-slate-200 rounded-lg text-sm font-bold text-slate-700 hover:bg-slate-50 transition-colors">
             <Filter className="w-4 h-4 mr-2" />
             Filters
+          </button>
+          <button 
+            onClick={() => window.location.href='/shipments/create'}
+            className="flex items-center px-4 py-2 bg-blue-600 text-white rounded-lg text-sm font-bold hover:bg-blue-700 shadow-sm shadow-blue-600/20 transition-all"
+          >
+            Create
           </button>
         </div>
       </div>

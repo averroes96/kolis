@@ -33,8 +33,11 @@ class ShipmentTransitionService:
             (Shipment.Status.CONFIRMED, 'pickup_scan'): Shipment.Status.PICKED_UP,
             (Shipment.Status.PICKED_UP, 'hub_intake'): Shipment.Status.AT_HUB,
             (Shipment.Status.AT_HUB, 'assign_to_runsheet'): Shipment.Status.DISPATCHED,
+            (Shipment.Status.AT_HUB, 'dispatch'): Shipment.Status.DISPATCHED,
             (Shipment.Status.DISPATCHED, 'start_runsheet'): Shipment.Status.OUT_FOR_DELIVERY,
+            (Shipment.Status.DISPATCHED, 'deliver'): Shipment.Status.DELIVERED,
             (Shipment.Status.OUT_FOR_DELIVERY, 'deliver'): Shipment.Status.DELIVERED,
+            (Shipment.Status.DISPATCHED, 'fail_attempt'): Shipment.Status.FAILED_ATTEMPT,
             (Shipment.Status.OUT_FOR_DELIVERY, 'fail_attempt'): Shipment.Status.FAILED_ATTEMPT,
             (Shipment.Status.FAILED_ATTEMPT, 'return_to_hub'): Shipment.Status.AT_HUB,
             (Shipment.Status.FAILED_ATTEMPT, 'auto_return'): Shipment.Status.RETURN_INITIATED,
@@ -44,6 +47,10 @@ class ShipmentTransitionService:
         }
         
         next_status = transitions.get((current_status, event_trigger))
+        
+        # Add flexibility for MVP
+        if event_trigger == 'dispatch' and current_status in [Shipment.Status.CREATED, Shipment.Status.DRAFT]:
+            next_status = Shipment.Status.DISPATCHED
         
         if not next_status:
             if event_trigger == 'cancel' and current_status in [Shipment.Status.CREATED, Shipment.Status.CONFIRMED]:
@@ -63,6 +70,10 @@ class ShipmentTransitionService:
             
         shipment.status = next_status
         shipment.save()
+        
+        if next_status == Shipment.Status.DELIVERED:
+            from ledger.services import LedgerService
+            LedgerService.post_cod_collection(tenant=shipment.tenant, shipment=shipment, actor_user=actor_user)
         
         last_event = shipment.events.order_by('-seq').first()
         next_seq = (last_event.seq + 1) if last_event else 1

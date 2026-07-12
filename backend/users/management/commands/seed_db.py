@@ -48,4 +48,16 @@ class Command(BaseCommand):
             )
             self.stdout.write(self.style.SUCCESS('Created Driver: phone 0555123456 (username: demo_0555123456) / password123'))
 
+        # 5. Create Reference Data (Wilaya, Commune)
+        from reference.models import Wilaya, Commune
+        wilaya, _ = Wilaya.objects.get_or_create(code=16, defaults={'name_fr': 'Alger', 'name_ar': 'الجزائر'})
+        commune, _ = Commune.objects.get_or_create(wilaya=wilaya, name_fr='Bab Ezzouar', defaults={'name_ar': 'باب الزوار'})
+        self.stdout.write(self.style.SUCCESS('Created Wilaya (16) and Commune (Bab Ezzouar)'))
+
+        # 6. Create Seller and SellerLink
+        from sellers.models import Seller, SellerLink
+        seller, _ = Seller.objects.get_or_create(phone_primary='0777000111', defaults={'name': 'Kolis Store'})
+        seller_link, _ = SellerLink.objects.get_or_create(tenant=tenant, seller=seller)
+        self.stdout.write(self.style.SUCCESS('Created Seller: Kolis Store'))
+
         self.stdout.write(self.style.SUCCESS('Database seeding completed successfully!'))

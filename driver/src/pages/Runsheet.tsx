@@ -10,24 +10,15 @@ export default function Runsheet() {
   const { data, isLoading, error } = useQuery({
     queryKey: ['runsheet-today'],
     queryFn: async () => {
-      // return api.get('/runsheets/today').then(res => res.data)
-      // For scaffold, returning mock data:
-      return {
-        id: 'rs-123',
-        status: 'in_progress',
-        stops: [
-          {
-            id: 'stop-1',
-            shipment: { id: 'shp-1', tracking_code: 'DZ-ABCD123', recipient_name: 'Ahmed K.', commune: 'Bab Ezzouar', address_text: 'Cité 5 Juillet, Bâtiment 4', cod_amount: 4500 },
-            outcome: 'pending'
-          },
-          {
-            id: 'stop-2',
-            shipment: { id: 'shp-2', tracking_code: 'DZ-XYZ987', recipient_name: 'Sara M.', commune: 'Dar El Beida', address_text: 'Rue de la Gare', cod_amount: 12000 },
-            outcome: 'delivered'
-          }
-        ]
-      };
+      try {
+        const res = await api.get('/runsheets/today/');
+        return res.data;
+      } catch (err: any) {
+        if (err.response?.status === 404) {
+          return { stops: [] }; // No active runsheet
+        }
+        throw err;
+      }
     }
   });
 
