@@ -5,4 +5,5 @@ redis
 psycopg[binary]
 django-environ
 gunicorn
+djangorestframework-simplejwt
 uuid6

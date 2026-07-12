@@ -1,4 +1,5 @@
 from rest_framework import viewsets, status
+from rest_framework.views import APIView
 from rest_framework.decorators import action
 from rest_framework.response import Response
 from .models import Runsheet, RunsheetStop
@@ -51,3 +52,31 @@ class RunsheetViewSet(viewsets.ModelViewSet):
             "expected_cash": expected_cash,
             "variance": runsheet.variance
         })
+
+from shipments.models import Shipment
+from shipments.services import ShipmentTransitionService
+
+class DriverOutcomeBatchView(APIView):
+    def post(self, request):
+        outcomes = request.data.get('outcomes', [])
+        results = []
+        
+        for outcome in outcomes:
+            idempotency_key = outcome.get('idempotency_key')
+            shipment_id = outcome.get('shipment_id')
+            trigger = outcome.get('trigger')
+            
+            try:
+                shipment = Shipment.objects.get(id=shipment_id, tenant=request.tenant)
+                event = ShipmentTransitionService.transition(
+                    shipment=shipment,
+                    event_trigger=trigger,
+                    actor_user=request.user,
+                    idempotency_key=idempotency_key,
+                    payload=outcome.get('payload', {})
+                )
+                results.append({"idempotency_key": idempotency_key, "status": "success", "event_id": event.id})
+            except Exception as e:
+                results.append({"idempotency_key": idempotency_key, "status": "error", "message": str(e)})
+                
+        return Response({"results": results})

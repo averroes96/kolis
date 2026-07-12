@@ -15,8 +15,34 @@ Including another URLconf
     2. Add a URL to urlpatterns:  path('blog/', include('blog.urls'))
 """
 from django.contrib import admin
-from django.urls import path
+from django.urls import path, include
+from rest_framework_simplejwt.views import TokenRefreshView
+from .auth_views import CustomTokenObtainPairView
+from rest_framework.routers import DefaultRouter
+
+from shipments.views import ShipmentViewSet
+from dispatch import views as dispatch_views
+from dispatch.views import RunsheetViewSet
+from tenants.views import TenantViewSet, HubViewSet
+from pricing.views import PricingZoneViewSet, PricingRuleViewSet
+from sellers.views import SellerLinkViewSet
+from ledger.views import LedgerEntryViewSet, PayoutStatementViewSet
+
+router = DefaultRouter()
+router.register(r'shipments', ShipmentViewSet, basename='shipment')
+router.register(r'runsheets', RunsheetViewSet, basename='runsheet')
+router.register(r'tenants', TenantViewSet, basename='tenant')
+router.register(r'hubs', HubViewSet, basename='hub')
+router.register(r'pricing-zones', PricingZoneViewSet, basename='pricingzone')
+router.register(r'pricing-rules', PricingRuleViewSet, basename='pricingrule')
+router.register(r'sellers', SellerLinkViewSet, basename='seller')
+router.register(r'ledger', LedgerEntryViewSet, basename='ledger')
+router.register(r'payouts', PayoutStatementViewSet, basename='payout')
 
 urlpatterns = [
     path('admin/', admin.site.urls),
+    path('api/v1/auth/login/', CustomTokenObtainPairView.as_view(), name='token_obtain_pair'),
+    path('api/v1/auth/refresh/', TokenRefreshView.as_view(), name='token_refresh'),
+    path('api/v1/driver/outcomes/', dispatch_views.DriverOutcomeBatchView.as_view(), name='driver_outcomes'),
+    path('api/v1/', include(router.urls)),
 ]
