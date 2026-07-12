@@ -1,5 +1,6 @@
 import { getDB } from './db';
 import { v7 as uuidv7 } from 'uuid';
+import api from './api';
 
 export const queueOutcome = async (endpoint: string, payload: any) => {
   const db = await getDB();
@@ -38,26 +39,21 @@ export const flushOutbox = async () => {
     await db.put('outbox', item);
     
     try {
-      const response = await fetch(item.endpoint, {
-        method: 'POST',
+      const response = await api.post(item.endpoint, item.payload, {
         headers: {
-          'Content-Type': 'application/json',
           'Idempotency-Key': item.idempotency_key,
-        },
-        body: JSON.stringify(item.payload),
+        }
       });
-      
-      if (response.ok) {
-        await db.delete('outbox', item.idempotency_key);
-      } else if (response.status >= 400 && response.status < 500) {
+      await db.delete('outbox', item.idempotency_key);
+    } catch (err: any) {
+      if (err.response && err.response.status >= 400 && err.response.status < 500) {
+        // Client error, no point retrying
         await db.delete('outbox', item.idempotency_key);
       } else {
-        throw new Error('Server error');
+        item.sync_status = 'pending';
+        item.retry_count += 1;
+        await db.put('outbox', item);
       }
-    } catch (err) {
-      item.sync_status = 'pending';
-      item.retry_count += 1;
-      await db.put('outbox', item);
     }
   }
 };

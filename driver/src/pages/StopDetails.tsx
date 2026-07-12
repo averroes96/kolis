@@ -10,9 +10,12 @@ export default function StopDetails() {
   if (!stop) return <div className="p-6">Stop not found</div>;
 
   const handleOutcome = async (trigger: 'deliver' | 'fail_attempt') => {
+    // Extract ID safely whether it's a nested object or a string from cache
+    const shipmentId = typeof stop.shipment === 'string' ? stop.shipment : stop.shipment?.id;
+    
     // We queue the outcome to the idb outbox for offline tolerance
     const payload = {
-      shipment_id: stop.shipment.id,
+      shipment_id: shipmentId,
       trigger: trigger,
       payload: {
         device_ts: new Date().toISOString()

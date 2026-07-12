@@ -27,6 +27,8 @@ from tenants.views import TenantViewSet, HubViewSet
 from pricing.views import ZoneViewSet, PricingGridViewSet, PricingRuleViewSet
 from sellers.views import SellerLinkViewSet
 from ledger.views import LedgerEntryViewSet, PayoutStatementViewSet
+from reference.views import WilayaViewSet, CommuneViewSet
+from users.views import UserViewSet
 
 router = DefaultRouter()
 router.register(r'shipments', ShipmentViewSet, basename='shipment')
@@ -39,6 +41,9 @@ router.register(r'pricing-rules', PricingRuleViewSet, basename='pricingrule')
 router.register(r'sellers', SellerLinkViewSet, basename='seller')
 router.register(r'ledger', LedgerEntryViewSet, basename='ledger')
 router.register(r'payouts', PayoutStatementViewSet, basename='payout')
+router.register(r'wilayas', WilayaViewSet, basename='wilaya')
+router.register(r'communes', CommuneViewSet, basename='commune')
+router.register(r'users', UserViewSet, basename='user')
 
 urlpatterns = [
     path('admin/', admin.site.urls),

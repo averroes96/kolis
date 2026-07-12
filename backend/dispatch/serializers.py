@@ -1,7 +1,10 @@
 from rest_framework import serializers
 from .models import Runsheet, RunsheetStop
 
+from shipments.serializers import ShipmentSerializer
+
 class RunsheetStopSerializer(serializers.ModelSerializer):
+    shipment = ShipmentSerializer(read_only=True)
     class Meta:
         model = RunsheetStop
         fields = '__all__'

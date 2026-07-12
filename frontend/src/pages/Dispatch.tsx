@@ -20,11 +20,8 @@ export default function Dispatch() {
   const { data: drivers = [] } = useQuery({
     queryKey: ['drivers'],
     queryFn: async () => {
-      // Mocking driver list for MVP. 
-      // Ideally: api.get('/users/?role=driver')
-      return [
-        { id: 1, phone: '0555123456', first_name: 'Driver', last_name: 'Demo' }
-      ];
+      const res = await api.get('/users/?role=driver');
+      return res.data.results || res.data;
     }
   });
 
@@ -127,7 +124,7 @@ export default function Dispatch() {
               >
                 <option value="">Select a Driver...</option>
                 {drivers.map((d: any) => (
-                  <option key={d.id} value={d.id}>{d.first_name} {d.last_name} ({d.phone})</option>
+                  <option key={d.id} value={d.id}>{d.username} ({d.phone})</option>
                 ))}
               </select>
 

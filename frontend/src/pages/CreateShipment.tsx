@@ -7,9 +7,11 @@ export default function CreateShipment() {
   const navigate = useNavigate();
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState('');
+  
   const [hubs, setHubs] = useState<any[]>([]);
   const [sellers, setSellers] = useState<any[]>([]);
   const [wilayas, setWilayas] = useState<any[]>([]);
+  const [communes, setCommunes] = useState<any[]>([]);
 
   // Form state
   const [formData, setFormData] = useState({
@@ -17,7 +19,7 @@ export default function CreateShipment() {
     seller_link: '',
     recipient_name: '',
     phone: '',
-    wilaya: '', // Note: we should strictly fetch communes, but MVP just passes 1 for both
+    wilaya: '',
     commune: '',
     address_text: '',
     cod_amount: 0,
@@ -27,21 +29,32 @@ export default function CreateShipment() {
   });
 
   useEffect(() => {
-    // We would fetch reference data here. For MVP, we will assume IDs exist from seed_db
     const fetchReferences = async () => {
       try {
-        const [hubsRes, sellersRes] = await Promise.all([
+        const [hubsRes, sellersRes, wilayasRes] = await Promise.all([
           api.get('/hubs/'),
-          api.get('/sellers/')
+          api.get('/sellers/'),
+          api.get('/wilayas/')
         ]);
         setHubs(hubsRes.data.results || hubsRes.data);
         setSellers(sellersRes.data.results || sellersRes.data);
+        setWilayas(wilayasRes.data.results || wilayasRes.data);
       } catch (err) {
         console.error("Failed to load references", err);
       }
     };
     fetchReferences();
   }, []);
+
+  useEffect(() => {
+    if (formData.wilaya) {
+      api.get(`/communes/?wilaya=${formData.wilaya}`)
+        .then(res => setCommunes(res.data.results || res.data))
+        .catch(err => console.error("Failed to load communes", err));
+    } else {
+      setCommunes([]);
+    }
+  }, [formData.wilaya]);
 
   const handleChange = (e: React.ChangeEvent<HTMLInputElement | HTMLSelectElement>) => {
     const { name, value } = e.target;
@@ -54,15 +67,7 @@ export default function CreateShipment() {
     setError('');
 
     try {
-      // We hardcode wilaya/commune IDs for MVP to match seed_db (if we haven't built the endpoints)
-      // Since we don't have endpoints for reference data yet, we just pass ID 1 assuming it's Algiers/Bab Ezzouar
-      const payload = {
-        ...formData,
-        wilaya: 1, // Algiers
-        commune: 1, // Bab Ezzouar
-      };
-      
-      await api.post('/shipments/', payload);
+      await api.post('/shipments/', formData);
       navigate('/shipments');
     } catch (err: any) {
       setError(err.response?.data ? JSON.stringify(err.response.data) : 'Failed to create shipment');
@@ -122,6 +127,20 @@ export default function CreateShipment() {
               <div className="space-y-2">
                 <label className="text-sm font-semibold text-slate-700">Phone Number</label>
                 <input type="text" name="phone" value={formData.phone} onChange={handleChange} required className="w-full p-3 rounded-xl border border-slate-200 bg-slate-50 focus:bg-white focus:ring-2 focus:ring-blue-500 outline-none transition-all" />
+              </div>
+              <div className="space-y-2">
+                <label className="text-sm font-semibold text-slate-700">Wilaya</label>
+                <select name="wilaya" value={formData.wilaya} onChange={handleChange} required className="w-full p-3 rounded-xl border border-slate-200 bg-slate-50 focus:bg-white focus:ring-2 focus:ring-blue-500 outline-none transition-all">
+                  <option value="">Select Wilaya</option>
+                  {wilayas.map(w => <option key={w.id} value={w.id}>{w.code} - {w.name_fr}</option>)}
+                </select>
+              </div>
+              <div className="space-y-2">
+                <label className="text-sm font-semibold text-slate-700">Commune</label>
+                <select name="commune" value={formData.commune} onChange={handleChange} required disabled={!formData.wilaya} className="w-full p-3 rounded-xl border border-slate-200 bg-slate-50 focus:bg-white focus:ring-2 focus:ring-blue-500 outline-none transition-all disabled:opacity-50">
+                  <option value="">Select Commune</option>
+                  {communes.map(c => <option key={c.id} value={c.id}>{c.name_fr}</option>)}
+                </select>
               </div>
               <div className="col-span-2 space-y-2">
                 <label className="text-sm font-semibold text-slate-700">Delivery Address</label>

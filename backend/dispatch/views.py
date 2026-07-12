@@ -16,11 +16,19 @@ class RunsheetViewSet(viewsets.ModelViewSet):
         from django.db import transaction
         from shipments.models import Shipment
         from shipments.services import ShipmentTransitionService
+        from datetime import date
+        
+        # Inject date and hub since frontend only sends driver and shipment_ids
+        shipment_ids = request.data.get('shipment_ids', [])
+        if not request.data.get('date'):
+            request.data['date'] = date.today().isoformat()
+        if not request.data.get('hub') and shipment_ids:
+            first_shipment = Shipment.objects.filter(id=shipment_ids[0]).first()
+            if first_shipment:
+                request.data['hub'] = str(first_shipment.hub.id)
         
         serializer = self.get_serializer(data=request.data)
         serializer.is_valid(raise_exception=True)
-        
-        shipment_ids = request.data.get('shipment_ids', [])
         
         with transaction.atomic():
             runsheet = serializer.save(tenant=request.tenant)
@@ -32,7 +40,7 @@ class RunsheetViewSet(viewsets.ModelViewSet):
                 RunsheetStop.objects.create(
                     runsheet=runsheet,
                     shipment=shipment,
-                    seq=i + 1
+                    position=i + 1
                 )
                 
                 # 2. Transition Shipment to Dispatched
@@ -52,7 +60,7 @@ class RunsheetViewSet(viewsets.ModelViewSet):
         from django.utils import timezone
         runsheet = self.get_queryset().filter(
             driver=request.user,
-            status__in=[Runsheet.Status.IN_PROGRESS, Runsheet.Status.CLOSING]
+            status__in=[Runsheet.Status.OPEN, Runsheet.Status.IN_PROGRESS, Runsheet.Status.CLOSING]
         ).order_by('-created_at').first()
 
         if not runsheet:
@@ -141,7 +149,7 @@ class DriverOutcomeBatchView(APIView):
                     )
                     
                     # Update the stop outcome
-                    stop = RunsheetStop.objects.filter(shipment=shipment, runsheet__status__in=[Runsheet.Status.IN_PROGRESS, Runsheet.Status.CLOSING]).first()
+                    stop = RunsheetStop.objects.filter(shipment=shipment, runsheet__status__in=[Runsheet.Status.OPEN, Runsheet.Status.IN_PROGRESS, Runsheet.Status.CLOSING]).first()
                     if stop:
                         if trigger == 'deliver':
                             stop.outcome = RunsheetStop.Outcome.DELIVERED

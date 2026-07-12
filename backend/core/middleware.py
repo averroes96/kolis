@@ -17,11 +17,16 @@ class TenantMiddleware:
         slug = host.split('.')[0]
         
         tenant = Tenant.objects.filter(slug=slug).first()
+        
+        from django.conf import settings
+        if not tenant and settings.DEBUG:
+            tenant = Tenant.objects.first()
+            
         _thread_locals.tenant = tenant
         request.tenant = tenant
 
-        # Set Postgres RLS session variable
-        if tenant:
+        # Set Postgres RLS session variable only if using Postgres
+        if tenant and connection.vendor == 'postgresql':
             with connection.cursor() as cursor:
                 cursor.execute("SET LOCAL app.current_tenant = %s", [str(tenant.id)])
 

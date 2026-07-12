@@ -47,20 +47,26 @@ class LedgerService:
     def post_cod_collection(tenant, shipment, actor_user=None):
         txn_id = uuid6.uuid7()
         
-        # Debit Driver Cash (they now hold the cash)
-        LedgerEntry.objects.create(
-            tenant=tenant, txn_id=txn_id,
-            account_type=LedgerEntry.AccountType.DRIVER, account_ref=str(actor_user.id) if actor_user else 'unknown',
-            entry_type=LedgerEntry.EntryType.COD_COLLECTION,
-            credit=0, debit=shipment.cod_amount,
-            source_object=shipment, idempotency_key=uuid6.uuid7(), created_by=actor_user
-        )
-        
         # Credit Seller Account (we owe them this cash)
         LedgerEntry.objects.create(
             tenant=tenant, txn_id=txn_id,
             account_type=LedgerEntry.AccountType.SELLER, account_ref=str(shipment.seller_link.seller.id),
-            entry_type=LedgerEntry.EntryType.COD_COLLECTION,
-            credit=shipment.cod_amount, debit=0,
+            entry_type=LedgerEntry.EntryType.COD_COLLECTED,
+            credit=shipment.cod_amount,
+            source_object=shipment,
+            idempotency_key=uuid6.uuid7(),
+            created_by=actor_user
+        )
+        
+        # Debit Driver Account (driver owes us this cash)
+        # Note: If delivered at hub without driver, we'd debit Caisse instead.
+        # But MVP assumes delivered via driver.
+        driver_id = actor_user.id if actor_user and actor_user.role == 'driver' else 'UNKNOWN'
+        
+        LedgerEntry.objects.create(
+            tenant=tenant, txn_id=txn_id,
+            account_type=LedgerEntry.AccountType.DRIVER, account_ref=str(driver_id),
+            entry_type=LedgerEntry.EntryType.COD_COLLECTED,
+            credit=0, debit=shipment.cod_amount,
             source_object=shipment, idempotency_key=uuid6.uuid7(), created_by=actor_user
         )
