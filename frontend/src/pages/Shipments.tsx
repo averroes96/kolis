@@ -45,19 +45,23 @@ export default function Shipments() {
               <th className="p-4">Recipient</th>
               <th className="p-4">Commune</th>
               <th className="p-4">COD Amount</th>
+              <th className="p-4">Fee</th>
               <th className="p-4">Status</th>
               <th className="p-4"></th>
             </tr>
           </thead>
           <tbody>
             {isLoading ? (
-               <tr><td colSpan={6} className="p-6 text-center text-slate-400 font-medium">Loading shipments...</td></tr>
+               <tr><td colSpan={7} className="p-6 text-center text-slate-400 font-medium">Loading shipments...</td></tr>
             ) : data?.map((shipment: any) => (
               <tr key={shipment.id} className="border-b border-slate-100 hover:bg-slate-50/80 transition-colors">
                 <td className="p-4 pl-6 font-mono text-sm font-bold text-blue-600">{shipment.tracking_code}</td>
                 <td className="p-4 font-bold text-slate-900">{shipment.recipient_name}</td>
                 <td className="p-4 text-slate-600 font-medium">{shipment.commune}</td>
                 <td className="p-4 font-bold text-slate-900">{shipment.cod_amount} DZD</td>
+                <td className="p-4 font-bold text-slate-600 bg-slate-50/50 border-x border-slate-100">
+                  {shipment.fee_snapshot?.total_fee ? `${shipment.fee_snapshot.total_fee} DZD` : '-'}
+                </td>
                 <td className="p-4">
                   <span className={`px-2.5 py-1 rounded-md text-xs font-bold capitalize
                     ${shipment.status === 'draft' ? 'bg-slate-100 text-slate-600' : 

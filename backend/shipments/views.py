@@ -13,15 +13,40 @@ class ShipmentViewSet(viewsets.ModelViewSet):
         return Shipment.tenant_objects.all()
 
     def perform_create(self, serializer):
+        from pricing.services import PricingService
+        from rest_framework.exceptions import ValidationError
+        from decimal import Decimal
+        
         tracking_code = f"DZ-{str(uuid6.uuid7())[:8].upper()}"
-        fee_snapshot = {}
+        
+        vd = serializer.validated_data
+        dims = vd.get('dims_cm') or {}
+        
+        try:
+            quote = PricingService.quote_shipment(
+                tenant_id=self.request.tenant.id,
+                seller_link=vd['seller_link'],
+                commune=vd['commune'],
+                delivery_type=vd['delivery_type'],
+                real_weight_kg=vd['weight_kg'],
+                length_cm=dims.get('length'),
+                width_cm=dims.get('width'),
+                height_cm=dims.get('height'),
+                is_fragile=vd.get('fragile', False),
+                declared_value=vd.get('declared_value')
+            )
+        except ValueError as e:
+            raise ValidationError({"error": str(e)})
+            
+        fee_snapshot = {k: float(v) if isinstance(v, Decimal) else v for k, v in quote.items()}
+        billed_weight = quote.get('billed_weight', vd['weight_kg'])
         
         serializer.save(
             tenant=self.request.tenant, 
             tracking_code=tracking_code,
-            fee_snapshot=fee_snapshot
+            fee_snapshot=fee_snapshot,
+            billed_weight=billed_weight
         )
-
     @action(detail=True, methods=['post'])
     def transition(self, request, pk=None):
         shipment = self.get_object()

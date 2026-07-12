@@ -60,4 +60,34 @@ class Command(BaseCommand):
         seller_link, _ = SellerLink.objects.get_or_create(tenant=tenant, seller=seller)
         self.stdout.write(self.style.SUCCESS('Created Seller: Kolis Store'))
 
+        # 7. Create Pricing Engine Models
+        from pricing.models import Zone, ZoneMember, PricingGrid, PricingRule
+        from django.utils import timezone
+        
+        # Create a Capital Zone
+        capital_zone, _ = Zone.objects.get_or_create(tenant=tenant, name='Capital Zone')
+        ZoneMember.objects.get_or_create(zone=capital_zone, wilaya=wilaya) # Link Algiers to Capital Zone
+        
+        # Create a Default Pricing Grid
+        grid, _ = PricingGrid.objects.get_or_create(
+            tenant=tenant, 
+            name='Standard Grid 2026', 
+            defaults={'valid_from': timezone.now()}
+        )
+        
+        # Create rules for Home Delivery
+        PricingRule.objects.get_or_create(
+            grid=grid, zone=capital_zone, delivery_type='home', weight_min_kg=0.0, weight_max_kg=5.0,
+            defaults={'base_price': 400.0, 'volumetric_divisor': 5000}
+        )
+        PricingRule.objects.get_or_create(
+            grid=grid, zone=capital_zone, delivery_type='home', weight_min_kg=5.01, weight_max_kg=15.0,
+            defaults={'base_price': 600.0, 'volumetric_divisor': 5000}
+        )
+        PricingRule.objects.get_or_create(
+            grid=grid, zone=capital_zone, delivery_type='stopdesk', weight_min_kg=0.0, weight_max_kg=10.0,
+            defaults={'base_price': 250.0, 'volumetric_divisor': 5000}
+        )
+        self.stdout.write(self.style.SUCCESS('Created Pricing Grid & Rules'))
+
         self.stdout.write(self.style.SUCCESS('Database seeding completed successfully!'))
