@@ -56,6 +56,7 @@ class LedgerEntry(UUIDModel):
         SELLER_PAYOUT = 'seller_payout', 'Seller Payout'
         LIABILITY_COMPENSATION = 'liability_compensation', 'Liability Comp'
         MANUAL_ADJUSTMENT = 'manual_adjustment', 'Manual Adjustment'
+        CASH_HANDOFF = 'cash_handoff', 'Cash Handoff'
 
     tenant = models.ForeignKey(Tenant, on_delete=models.CASCADE)
     txn_id = models.UUIDField()

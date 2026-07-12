@@ -44,6 +44,35 @@ class LedgerService:
 
     @staticmethod
     @transaction.atomic
+    def post_cash_handoff(tenant, driver, declared_cash, source_runsheet, idempotency_key=None, created_by=None):
+        if declared_cash <= 0:
+            return
+            
+        if not idempotency_key:
+            idempotency_key = uuid6.uuid7()
+            
+        txn_id = uuid6.uuid7()
+        
+        # Credit Driver (they gave us cash, so their debt decreases)
+        LedgerEntry.objects.create(
+            tenant=tenant, txn_id=txn_id,
+            account_type=LedgerEntry.AccountType.DRIVER, account_ref=str(driver.id),
+            entry_type=LedgerEntry.EntryType.CASH_HANDOFF,
+            credit=declared_cash, debit=0,
+            source_object=source_runsheet, idempotency_key=idempotency_key, created_by=created_by
+        )
+        
+        # Debit Caisse (the hub receives the cash, asset increases)
+        LedgerEntry.objects.create(
+            tenant=tenant, txn_id=txn_id,
+            account_type=LedgerEntry.AccountType.CAISSE, account_ref=str(source_runsheet.hub.id),
+            entry_type=LedgerEntry.EntryType.CASH_HANDOFF,
+            credit=0, debit=declared_cash,
+            source_object=source_runsheet, idempotency_key=uuid6.uuid7(), created_by=created_by
+        )
+
+    @staticmethod
+    @transaction.atomic
     def post_cod_collection(tenant, shipment, actor_user=None):
         txn_id = uuid6.uuid7()
         

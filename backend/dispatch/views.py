@@ -71,41 +71,77 @@ class RunsheetViewSet(viewsets.ModelViewSet):
 
     @action(detail=True, methods=['post'])
     def closeout(self, request, pk=None):
+        from django.utils import timezone
+        from decimal import Decimal
+        from ledger.services import LedgerService
+        from .models import RunsheetStop
+
         runsheet = self.get_object()
-        declared_cash = request.data.get('declared_cash')
         
         if runsheet.status == Runsheet.Status.LOCKED:
             return Response({"error": "Runsheet is already locked."}, status=status.HTTP_400_BAD_REQUEST)
             
-        pending_stops = runsheet.stops.filter(outcome=RunsheetStop.Outcome.PENDING).exists()
-        if pending_stops:
-            return Response({"error": "Cannot close runsheet with pending stops. (E10)"}, status=status.HTTP_400_BAD_REQUEST)
+        declared_cash_str = request.data.get('declared_cash')
+        if declared_cash_str is None:
+            return Response({"error": "declared_cash is required."}, status=status.HTTP_400_BAD_REQUEST)
             
-        expected_cash = sum(
-            stop.shipment.cod_amount 
-            for stop in runsheet.stops.filter(outcome=RunsheetStop.Outcome.DELIVERED)
-        )
+        try:
+            declared_cash = Decimal(str(declared_cash_str))
+        except:
+            return Response({"error": "Invalid declared_cash value."}, status=status.HTTP_400_BAD_REQUEST)
+            
+        # Auto-fail pending stops
+        pending_stops = runsheet.stops.filter(outcome=RunsheetStop.Outcome.PENDING)
+        if pending_stops.exists():
+            from shipments.services import ShipmentTransitionService
+            from reference.models import ReasonCode
+            rc, _ = ReasonCode.objects.get_or_create(category='failure', label_fr='End of shift', defaults={'tenant': request.tenant, 'label_ar': 'نهاية الدوام'})
+            for stop in pending_stops:
+                ShipmentTransitionService.transition(
+                    shipment=stop.shipment, 
+                    event_trigger='fail_attempt', 
+                    actor_user=request.user, 
+                    reason_code=rc
+                )
+                stop.outcome = RunsheetStop.Outcome.FAILED
+                stop.save()
+            
+        # Calculate expected cash
+        delivered_stops = runsheet.stops.filter(outcome=RunsheetStop.Outcome.DELIVERED)
+        expected_cash = sum(stop.shipment.cod_amount for stop in delivered_stops)
         
-        runsheet.declared_cash = declared_cash
-        runsheet.expected_cash = expected_cash
-        runsheet.variance = declared_cash - expected_cash if declared_cash is not None else 0
-        runsheet.status = Runsheet.Status.CLOSING
-        runsheet.save()
+        variance = declared_cash - expected_cash
         
-        if runsheet.variance != 0:
-            LedgerService.post_driver_variance(
-                tenant=runsheet.tenant,
+        # Log Ledger Entries
+        if declared_cash > 0:
+            LedgerService.post_cash_handoff(
+                tenant=request.tenant,
                 driver=runsheet.driver,
-                variance_amount=runsheet.variance,
+                declared_cash=declared_cash,
                 source_runsheet=runsheet,
                 created_by=request.user
             )
+            
+        if variance != 0:
+            LedgerService.post_driver_variance(
+                tenant=request.tenant,
+                driver=runsheet.driver,
+                variance_amount=variance,
+                source_runsheet=runsheet,
+                created_by=request.user
+            )
+            
+        # Lock runsheet
+        runsheet.expected_cash = expected_cash
+        runsheet.declared_cash = declared_cash
+        runsheet.variance = variance
+        runsheet.status = Runsheet.Status.LOCKED
+        runsheet.locked_at = timezone.now()
+        runsheet.locked_by = request.user
+        runsheet.save()
         
-        return Response({
-            "status": "closing",
-            "expected_cash": expected_cash,
-            "variance": runsheet.variance
-        })
+        return Response({"status": "success", "variance": variance, "expected": expected_cash, "declared": declared_cash})
+
 
 from shipments.models import Shipment
 from shipments.services import ShipmentTransitionService

@@ -25,6 +25,14 @@ export default function Dispatch() {
     }
   });
 
+  const { data: runsheets = [] } = useQuery({
+    queryKey: ['runsheets'],
+    queryFn: async () => {
+      const res = await api.get('/runsheets/');
+      return res.data.results || res.data;
+    }
+  });
+
   const unassigned = shipments.filter((s: any) => s.status === 'draft' || s.status === 'created' || s.status === 'at_hub');
 
   const toggleShipment = (id: string) => {
@@ -49,12 +57,37 @@ export default function Dispatch() {
       setSelectedShipments(new Set());
       setSelectedDriver('');
       queryClient.invalidateQueries({ queryKey: ['shipments'] });
+      queryClient.invalidateQueries({ queryKey: ['runsheets'] });
       alert('Runsheet created successfully!');
     },
     onError: (err: any) => {
       alert('Error creating runsheet: ' + (err.response?.data ? JSON.stringify(err.response.data) : err.message));
     }
   });
+
+  const [selectedCloseoutId, setSelectedCloseoutId] = useState('');
+  const [declaredCash, setDeclaredCash] = useState('');
+
+  const closeoutMutation = useMutation({
+    mutationFn: async () => {
+      if (!selectedCloseoutId) throw new Error("Select a runsheet");
+      if (!declaredCash) throw new Error("Enter declared cash");
+      
+      const payload = { declared_cash: parseFloat(declaredCash) };
+      await api.post(`/runsheets/${selectedCloseoutId}/closeout/`, payload);
+    },
+    onSuccess: () => {
+      setSelectedCloseoutId('');
+      setDeclaredCash('');
+      queryClient.invalidateQueries({ queryKey: ['runsheets'] });
+      alert('Runsheet closed out successfully!');
+    },
+    onError: (err: any) => {
+      alert('Error closing out: ' + (err.response?.data ? JSON.stringify(err.response.data) : err.message));
+    }
+  });
+
+  const activeRunsheets = runsheets.filter((r: any) => r.status !== 'locked');
 
   return (
     <div className="flex flex-col h-[calc(100vh-8rem)]">
@@ -148,15 +181,112 @@ export default function Dispatch() {
           </div>
         </div>
       ) : (
-        <div className="flex-1 bg-white rounded-2xl shadow-sm border border-slate-100 flex flex-col p-8 items-center justify-center">
-           <DollarSign className="w-16 h-16 text-slate-300 mb-4" />
-           <h2 className="text-xl font-bold text-slate-900 mb-2">Driver Close-out</h2>
-           <p className="text-slate-500 font-medium mb-6 text-center max-w-md">
-             Select a completed runsheet to reconcile expected cash versus declared cash and generate ledger variances.
-           </p>
-           <button className="px-6 py-3 bg-slate-900 text-white font-bold rounded-xl shadow-lg hover:bg-slate-800 transition-colors">
-             Select Runsheet
-           </button>
+        <div className="flex-1 flex gap-6 overflow-hidden">
+          {/* Active Runsheets */}
+          <div className="w-1/3 bg-white rounded-2xl shadow-sm border border-slate-100 flex flex-col">
+            <div className="p-4 border-b border-slate-100 bg-slate-50/50">
+              <h3 className="font-bold text-slate-900">Active Runsheets</h3>
+            </div>
+            <div className="flex-1 overflow-auto p-4 space-y-3">
+              {activeRunsheets.map((r: any) => {
+                const driver = drivers.find((d: any) => d.id === r.driver);
+                const isSelected = selectedCloseoutId === r.id;
+                
+                return (
+                  <div 
+                    key={r.id} 
+                    onClick={() => setSelectedCloseoutId(r.id)}
+                    className={`p-4 border rounded-xl cursor-pointer transition-all ${isSelected ? 'border-emerald-500 bg-emerald-50 shadow-md' : 'border-slate-200 bg-white hover:border-emerald-300'}`}
+                  >
+                    <div className="flex justify-between items-start mb-1">
+                      <span className="text-sm font-bold text-slate-900">{driver ? `${driver.username}` : r.driver}</span>
+                      <span className="text-xs font-bold text-slate-500">{new Date(r.date).toLocaleDateString()}</span>
+                    </div>
+                    <div className="flex justify-between items-end mt-3">
+                      <span className={`text-xs font-bold px-2 py-1 rounded uppercase tracking-wide ${r.status === 'in_progress' ? 'bg-blue-100 text-blue-700' : 'bg-slate-100 text-slate-700'}`}>
+                        {r.status.replace('_', ' ')}
+                      </span>
+                      <span className="text-sm font-medium text-slate-500">{r.stops.length} stops</span>
+                    </div>
+                  </div>
+                );
+              })}
+              {activeRunsheets.length === 0 && <div className="text-center text-slate-400 p-4 font-medium">No active runsheets.</div>}
+            </div>
+          </div>
+
+          {/* Close-out Form */}
+          <div className="flex-1 bg-slate-100/50 rounded-2xl border border-slate-200 p-6 overflow-auto">
+            {selectedCloseoutId ? (() => {
+              const r = activeRunsheets.find((x: any) => x.id === selectedCloseoutId);
+              if (!r) return null;
+              
+              const totalStops = r.stops.length;
+              const pendingStops = r.stops.filter((s:any) => s.outcome === 'pending').length;
+              const deliveredStops = r.stops.filter((s:any) => s.outcome === 'delivered');
+              
+              const expectedCash = deliveredStops.reduce((sum: number, stop: any) => sum + parseFloat(stop.shipment.cod_amount || 0), 0);
+              
+              return (
+                <div>
+                  <h3 className="font-bold text-slate-900 mb-6 text-xl">Reconcile Runsheet</h3>
+                  
+                  <div className="bg-white rounded-xl shadow-sm border border-slate-200 p-6 max-w-md">
+                    <div className="flex justify-between items-center mb-6 pb-4 border-b border-slate-100">
+                      <div>
+                        <p className="text-xs font-bold text-slate-500 uppercase tracking-widest">Status</p>
+                        <p className="text-sm font-bold text-slate-900">
+                          {pendingStops === 0 ? <span className="text-emerald-600">All stops complete</span> : <span className="text-orange-600">{pendingStops} unattempted stops will be auto-failed</span>}
+                        </p>
+                      </div>
+                      <div className="text-right">
+                        <p className="text-xs font-bold text-slate-500 uppercase tracking-widest">Expected Cash</p>
+                        <p className="text-xl font-bold text-emerald-600">{expectedCash} DZD</p>
+                      </div>
+                    </div>
+
+                    <label className="block text-sm font-bold text-slate-700 mb-2">Declared Cash (DZD)</label>
+                    <input 
+                      type="number"
+                      value={declaredCash}
+                      onChange={(e) => setDeclaredCash(e.target.value)}
+                      placeholder="e.g. 5000"
+                      className="w-full p-3 rounded-lg border border-slate-200 bg-slate-50 mb-6 outline-none focus:border-emerald-500 font-bold"
+                    />
+
+                    {declaredCash && !isNaN(parseFloat(declaredCash)) && (
+                      <div className={`p-4 rounded-lg mb-6 border ${parseFloat(declaredCash) === expectedCash ? 'bg-emerald-50 border-emerald-100' : 'bg-orange-50 border-orange-100'}`}>
+                        <div className="flex justify-between mb-1">
+                          <span className="text-sm font-medium">Variance:</span>
+                          <span className={`text-sm font-bold ${parseFloat(declaredCash) === expectedCash ? 'text-emerald-700' : 'text-orange-700'}`}>
+                            {parseFloat(declaredCash) - expectedCash} DZD
+                          </span>
+                        </div>
+                        {parseFloat(declaredCash) !== expectedCash && (
+                          <p className="text-xs text-orange-600 mt-2">
+                            A variance ledger entry will be automatically generated to adjust the driver's account.
+                          </p>
+                        )}
+                      </div>
+                    )}
+
+                    <button 
+                      onClick={() => closeoutMutation.mutate()}
+                      disabled={closeoutMutation.isPending || !declaredCash}
+                      className="w-full flex justify-center items-center px-4 py-3 bg-emerald-600 text-white rounded-lg font-bold shadow-lg shadow-emerald-600/20 hover:bg-emerald-700 disabled:opacity-50 transition-all"
+                    >
+                      {closeoutMutation.isPending ? 'Closing out...' : 'Lock & Reconcile'}
+                    </button>
+                  </div>
+                </div>
+              );
+            })() : (
+              <div className="h-full flex flex-col items-center justify-center text-slate-400">
+                <DollarSign className="w-16 h-16 mb-4 text-slate-200" />
+                <p className="font-medium">Select a runsheet to begin close-out</p>
+              </div>
+            )}
+          </div>
         </div>
       )}
     </div>
