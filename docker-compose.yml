@@ -74,6 +74,17 @@ services:
     depends_on:
       - backend
 
+  seller:
+    image: node:20-alpine
+    working_dir: /app
+    volumes:
+      - ./seller:/app
+    ports:
+      - "5175:5175"
+    command: sh -c "npm install && npm run dev -- --host 0.0.0.0 --port 5175 --force"
+    depends_on:
+      - backend
+
 volumes:
   postgres_data:
   redis_data:

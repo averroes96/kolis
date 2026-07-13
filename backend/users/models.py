@@ -32,9 +32,11 @@ class User(AbstractBaseUser, PermissionsMixin, UUIDModel):
         DISPATCHER = 'dispatcher', 'Dispatcher'
         ACCOUNTANT = 'accountant', 'Accountant'
         DRIVER = 'driver', 'Driver'
+        SELLER = 'seller', 'Seller'
         PLATFORM_ADMIN = 'platform_admin', 'Platform Admin'
 
     tenant = models.ForeignKey(Tenant, on_delete=models.CASCADE, null=True, blank=True)
+    seller_link = models.ForeignKey('sellers.SellerLink', on_delete=models.SET_NULL, null=True, blank=True)
     role = models.CharField(max_length=20, choices=Role.choices)
     
     username = models.CharField(max_length=255, unique=True)

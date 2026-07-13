@@ -11,7 +11,11 @@ class LedgerEntryViewSet(viewsets.ReadOnlyModelViewSet):
     serializer_class = LedgerEntrySerializer
     
     def get_queryset(self):
-        return LedgerEntry.tenant_objects.all()
+        qs = LedgerEntry.tenant_objects.all()
+        if getattr(self.request.user, 'role', None) == 'seller':
+            # account_ref is a string storing the seller.id, so we filter by it
+            qs = qs.filter(account_type=LedgerEntry.AccountType.SELLER, account_ref=str(self.request.user.seller_link.seller.id))
+        return qs
 
 class PayoutStatementViewSet(viewsets.ReadOnlyModelViewSet):
     """
@@ -20,7 +24,10 @@ class PayoutStatementViewSet(viewsets.ReadOnlyModelViewSet):
     serializer_class = PayoutStatementSerializer
     
     def get_queryset(self):
-        return PayoutStatement.tenant_objects.all()
+        qs = PayoutStatement.tenant_objects.all()
+        if getattr(self.request.user, 'role', None) == 'seller':
+            qs = qs.filter(seller_link=self.request.user.seller_link)
+        return qs
 
     @action(detail=False, methods=['post'])
     def generate(self, request):

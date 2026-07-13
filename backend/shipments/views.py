@@ -10,7 +10,10 @@ class ShipmentViewSet(viewsets.ModelViewSet):
     serializer_class = ShipmentSerializer
 
     def get_queryset(self):
-        return Shipment.tenant_objects.all()
+        qs = Shipment.tenant_objects.all()
+        if getattr(self.request.user, 'role', None) == 'seller':
+            qs = qs.filter(seller_link=self.request.user.seller_link)
+        return qs
 
     def perform_create(self, serializer):
         from pricing.services import PricingService
@@ -20,12 +23,17 @@ class ShipmentViewSet(viewsets.ModelViewSet):
         tracking_code = f"DZ-{str(uuid6.uuid7())[:8].upper()}"
         
         vd = serializer.validated_data
+        
+        seller_link = vd.get('seller_link')
+        if getattr(self.request.user, 'role', None) == 'seller':
+            seller_link = self.request.user.seller_link
+            
         dims = vd.get('dims_cm') or {}
         
         try:
             quote = PricingService.quote_shipment(
                 tenant_id=self.request.tenant.id,
-                seller_link=vd['seller_link'],
+                seller_link=seller_link,
                 commune=vd['commune'],
                 delivery_type=vd['delivery_type'],
                 real_weight_kg=vd['weight_kg'],
@@ -41,11 +49,20 @@ class ShipmentViewSet(viewsets.ModelViewSet):
         fee_snapshot = {k: float(v) if isinstance(v, Decimal) else v for k, v in quote.items()}
         billed_weight = quote.get('billed_weight', vd['weight_kg'])
         
+        hub = vd.get('hub')
+        if not hub:
+            from tenants.models import Hub
+            hub = Hub.objects.filter(tenant=self.request.tenant).first()
+            if not hub:
+                raise ValidationError({"error": "No hub found for this tenant"})
+        
         serializer.save(
             tenant=self.request.tenant, 
             tracking_code=tracking_code,
             fee_snapshot=fee_snapshot,
-            billed_weight=billed_weight
+            billed_weight=billed_weight,
+            seller_link=seller_link,
+            hub=hub
         )
     @action(detail=True, methods=['post'])
     def transition(self, request, pk=None):
