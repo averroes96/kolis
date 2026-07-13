@@ -1,6 +1,6 @@
 import { useQuery } from '@tanstack/react-query';
 import { Link } from 'react-router-dom';
-import { Plus, Package, TrendingUp, Wallet, LogOut } from 'lucide-react';
+import { Plus, Package, TrendingUp, Wallet, LogOut, Printer } from 'lucide-react';
 import api from '../api';
 import { useAuthStore } from '../store/authStore';
 
@@ -93,18 +93,19 @@ export default function Dashboard() {
                   <th className="p-4">Commune</th>
                   <th className="p-4">COD</th>
                   <th className="p-4">Status</th>
+                  <th className="p-4 text-right">Actions</th>
                 </tr>
               </thead>
               <tbody>
                 {isLoadingShipments ? (
-                   <tr><td colSpan={5} className="p-6 text-center text-slate-400 font-medium">Loading...</td></tr>
+                   <tr><td colSpan={6} className="p-6 text-center text-slate-400 font-medium">Loading...</td></tr>
                 ) : shipments?.length === 0 ? (
-                   <tr><td colSpan={5} className="p-6 text-center text-slate-400 font-medium">No shipments yet. Create one!</td></tr>
+                   <tr><td colSpan={6} className="p-6 text-center text-slate-400 font-medium">No shipments yet. Create one!</td></tr>
                 ) : shipments?.slice(0, 10).map((s: any) => (
                   <tr key={s.id} className="border-b border-slate-100 hover:bg-slate-50/80 transition-colors">
                     <td className="p-4 pl-6 font-mono text-sm font-bold text-blue-600">{s.tracking_code}</td>
                     <td className="p-4 font-bold text-slate-900">{s.recipient_name}</td>
-                    <td className="p-4 text-slate-600 font-medium">{s.commune}</td>
+                    <td className="p-4 text-slate-600 font-medium">{s.commune_name}</td>
                     <td className="p-4 font-bold text-slate-900">{s.cod_amount} DZD</td>
                     <td className="p-4">
                       <span className={`px-2.5 py-1 rounded-md text-xs font-bold capitalize
@@ -113,6 +114,11 @@ export default function Dashboard() {
                           s.status === 'delivered' ? 'bg-emerald-100 text-emerald-700' : 'bg-orange-100 text-orange-700'}`}>
                         {s.status}
                       </span>
+                    </td>
+                    <td className="p-4 text-right">
+                      <Link to={`/print/${s.id}`} target="_blank" className="p-2 text-slate-400 hover:text-blue-600 bg-white hover:bg-blue-50 border border-slate-200 rounded-lg inline-flex items-center transition-colors shadow-sm">
+                        <Printer className="w-4 h-4" />
+                      </Link>
                     </td>
                   </tr>
                 ))}

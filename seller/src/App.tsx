@@ -4,6 +4,7 @@ import { useAuthStore } from './store/authStore';
 import Login from './pages/Login';
 import Dashboard from './pages/Dashboard';
 import CreateShipment from './pages/CreateShipment';
+import PrintWaybill from './pages/PrintWaybill';
 
 const queryClient = new QueryClient({
   defaultOptions: {
@@ -38,6 +39,11 @@ export default function App() {
           <Route path="/create" element={
             <ProtectedRoute>
               <CreateShipment />
+            </ProtectedRoute>
+          } />
+          <Route path="/print/:id" element={
+            <ProtectedRoute>
+              <PrintWaybill />
             </ProtectedRoute>
           } />
         </Routes>

@@ -57,7 +57,7 @@ export default function Shipments() {
               <tr key={shipment.id} className="border-b border-slate-100 hover:bg-slate-50/80 transition-colors">
                 <td className="p-4 pl-6 font-mono text-sm font-bold text-blue-600">{shipment.tracking_code}</td>
                 <td className="p-4 font-bold text-slate-900">{shipment.recipient_name}</td>
-                <td className="p-4 text-slate-600 font-medium">{shipment.commune}</td>
+                <td className="p-4 text-slate-600 font-medium">{shipment.commune_name}</td>
                 <td className="p-4 font-bold text-slate-900">{shipment.cod_amount} DZD</td>
                 <td className="p-4 font-bold text-slate-600 bg-slate-50/50 border-x border-slate-100">
                   {shipment.fee_snapshot?.total_fee ? `${shipment.fee_snapshot.total_fee} DZD` : '-'}

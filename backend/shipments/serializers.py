@@ -2,6 +2,9 @@ from rest_framework import serializers
 from .models import Shipment
 
 class ShipmentSerializer(serializers.ModelSerializer):
+    wilaya_name = serializers.CharField(source='wilaya.name_fr', read_only=True)
+    commune_name = serializers.CharField(source='commune.name_fr', read_only=True)
+
     class Meta:
         model = Shipment
         fields = '__all__'

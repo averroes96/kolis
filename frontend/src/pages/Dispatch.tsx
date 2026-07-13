@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { Truck, Search, Plus, MapPin, DollarSign, CheckSquare, Square } from 'lucide-react';
+import { Truck, Search, Plus, MapPin, DollarSign, CheckSquare, Square, Printer } from 'lucide-react';
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
 import api from '../api';
 
@@ -136,7 +136,7 @@ export default function Dispatch() {
                   </div>
                   <p className="font-bold text-slate-900 text-sm ml-7">{s.recipient_name}</p>
                   <p className="text-xs text-slate-500 font-medium flex items-center mt-1 ml-7">
-                    <MapPin className="w-3 h-3 mr-1" /> {s.commune || 'Unknown'}
+                    <MapPin className="w-3 h-3 mr-1" /> {s.commune_name || 'Unknown'}
                   </p>
                 </div>
               ))}
@@ -171,11 +171,22 @@ export default function Dispatch() {
               <button 
                 onClick={() => createRunsheet.mutate()}
                 disabled={createRunsheet.isPending || !selectedDriver || selectedShipments.size === 0}
-                className="w-full flex justify-center items-center px-4 py-3 bg-blue-600 text-white rounded-lg font-bold shadow-lg shadow-blue-600/20 hover:bg-blue-700 disabled:opacity-50 transition-all"
+                className="w-full flex justify-center items-center px-4 py-3 bg-blue-600 text-white rounded-lg font-bold shadow-lg shadow-blue-600/20 hover:bg-blue-700 disabled:opacity-50 transition-all mb-3"
               >
                 {createRunsheet.isPending ? 'Creating...' : (
                   <><Plus className="w-5 h-5 mr-2" /> Dispatch Runsheet</>
                 )}
+              </button>
+
+              <button 
+                onClick={() => {
+                  const ids = Array.from(selectedShipments).join(',');
+                  window.open(`/print?ids=${ids}`, '_blank');
+                }}
+                disabled={selectedShipments.size === 0}
+                className="w-full flex justify-center items-center px-4 py-3 bg-white border border-slate-200 text-slate-700 rounded-lg font-bold hover:bg-slate-50 disabled:opacity-50 transition-all"
+              >
+                <Printer className="w-5 h-5 mr-2 text-slate-500" /> Print Selected Labels
               </button>
             </div>
           </div>

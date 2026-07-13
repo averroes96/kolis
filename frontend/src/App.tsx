@@ -7,6 +7,7 @@ import CreateShipment from './pages/CreateShipment';
 import Dispatch from './pages/Dispatch';
 import Ledger from './pages/Ledger';
 import Payouts from './pages/Payouts';
+import PrintWaybill from './pages/PrintWaybill';
 import Layout from './components/Layout';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 
@@ -32,6 +33,11 @@ function App() {
             <Route path="/ledger" element={<Ledger />} />
             <Route path="/payouts" element={<Payouts />} />
           </Route>
+          <Route path="/print" element={
+            <PrivateRoute>
+              <PrintWaybill />
+            </PrivateRoute>
+          } />
         </Routes>
       </Router>
     </QueryClientProvider>
