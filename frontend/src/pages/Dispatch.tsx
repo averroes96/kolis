@@ -2,6 +2,7 @@ import { useState } from 'react';
 import { Truck, Search, Plus, MapPin, DollarSign, CheckSquare, Square, Printer } from 'lucide-react';
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
 import api from '../api';
+import { useBarcodeScanner } from '../hooks/useBarcodeScanner';
 
 export default function Dispatch() {
   const [activeTab, setActiveTab] = useState<'board' | 'closeout'>('board');
@@ -36,11 +37,26 @@ export default function Dispatch() {
   const unassigned = shipments.filter((s: any) => s.status === 'draft' || s.status === 'created' || s.status === 'at_hub');
 
   const toggleShipment = (id: string) => {
-    const next = new Set(selectedShipments);
-    if (next.has(id)) next.delete(id);
-    else next.add(id);
-    setSelectedShipments(next);
+    setSelectedShipments(prev => {
+      const next = new Set(prev);
+      if (next.has(id)) next.delete(id);
+      else next.add(id);
+      return next;
+    });
   };
+
+  const { playBeep } = useBarcodeScanner({
+    active: activeTab === 'board',
+    onScan: (barcode) => {
+      const shipment = unassigned.find((s: any) => s.tracking_code === barcode);
+      if (shipment) {
+        toggleShipment(shipment.id);
+        playBeep('success');
+      } else {
+        playBeep('error');
+      }
+    }
+  });
 
   const createRunsheet = useMutation({
     mutationFn: async () => {
@@ -114,7 +130,15 @@ export default function Dispatch() {
           {/* Shipments List */}
           <div className="w-1/3 bg-white rounded-2xl shadow-sm border border-slate-100 flex flex-col">
             <div className="p-4 border-b border-slate-100 bg-slate-50/50">
-              <h3 className="font-bold text-slate-900 mb-3">Unassigned Shipments</h3>
+              <h3 className="font-bold text-slate-900 mb-3 flex items-center">
+                Unassigned Shipments
+                {activeTab === 'board' && (
+                  <span className="ml-3 px-2 py-1 bg-emerald-100 text-emerald-700 text-[10px] font-black uppercase rounded flex items-center tracking-widest shadow-sm">
+                    <span className="w-2 h-2 rounded-full bg-emerald-500 mr-2 animate-pulse"></span>
+                    Scanner Ready
+                  </span>
+                )}
+              </h3>
               <div className="flex justify-between items-center text-sm font-medium text-slate-500 mb-2">
                 <span>{unassigned.length} pending</span>
                 <button onClick={() => setSelectedShipments(new Set(unassigned.map((s:any) => s.id)))} className="text-blue-600 hover:underline">Select All</button>
