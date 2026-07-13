@@ -1,7 +1,18 @@
-import { Outlet } from 'react-router-dom';
+import { Outlet, useLocation } from 'react-router-dom';
 import Sidebar from './Sidebar';
+import { LayoutDashboard, Package, Truck, Wallet, FileText } from 'lucide-react';
 
 export default function Layout() {
+  const location = useLocation();
+
+  const navigation = [
+    { name: 'Dashboard', href: '/', icon: LayoutDashboard },
+    { name: 'Shipments', href: '/shipments', icon: Package },
+    { name: 'Dispatch', href: '/dispatch', icon: Truck },
+    { name: 'Payouts', href: '/payouts', icon: Wallet },
+    { name: 'Ledger', href: '/ledger', icon: FileText },
+  ];
+
   return (
     <div className="flex h-screen bg-slate-50 font-sans text-slate-900 overflow-hidden">
       <Sidebar />

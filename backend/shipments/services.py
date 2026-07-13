@@ -74,7 +74,9 @@ class ShipmentTransitionService:
         if next_status == Shipment.Status.DELIVERED:
             from ledger.services import LedgerService
             LedgerService.post_cod_collection(tenant=shipment.tenant, shipment=shipment, actor_user=actor_user)
-        
+        elif next_status == Shipment.Status.RETURNED_TO_SELLER:
+            from ledger.services import LedgerService
+            LedgerService.post_rto_fee(tenant=shipment.tenant, shipment=shipment, actor_user=actor_user)        
         last_event = shipment.events.order_by('-seq').first()
         next_seq = (last_event.seq + 1) if last_event else 1
         

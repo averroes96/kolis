@@ -20,3 +20,29 @@ class PayoutStatementViewSet(viewsets.ReadOnlyModelViewSet):
     
     def get_queryset(self):
         return PayoutStatement.tenant_objects.all()
+
+    @action(detail=False, methods=['post'])
+    def generate(self, request):
+        from .services import PayoutService
+        from sellers.models import SellerLink
+        
+        seller_link_id = request.data.get('seller_link_id')
+        if not seller_link_id:
+            from rest_framework.response import Response
+            from rest_framework import status
+            return Response({"error": "seller_link_id is required"}, status=status.HTTP_400_BAD_REQUEST)
+            
+        try:
+            seller_link = SellerLink.tenant_objects.get(id=seller_link_id, tenant=request.tenant)
+            statement = PayoutService.generate_statement(request.tenant, seller_link, request.user)
+            serializer = self.get_serializer(statement)
+            from rest_framework.response import Response
+            return Response(serializer.data)
+        except ValueError as e:
+            from rest_framework.response import Response
+            from rest_framework import status
+            return Response({"error": str(e)}, status=status.HTTP_400_BAD_REQUEST)
+        except SellerLink.DoesNotExist:
+            from rest_framework.response import Response
+            from rest_framework import status
+            return Response({"error": "SellerLink not found"}, status=status.HTTP_404_NOT_FOUND)

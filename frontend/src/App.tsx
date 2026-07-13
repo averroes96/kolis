@@ -6,6 +6,7 @@ import Shipments from './pages/Shipments';
 import CreateShipment from './pages/CreateShipment';
 import Dispatch from './pages/Dispatch';
 import Ledger from './pages/Ledger';
+import Payouts from './pages/Payouts';
 import Layout from './components/Layout';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 
@@ -29,6 +30,7 @@ function App() {
             <Route path="/shipments/create" element={<CreateShipment />} />
             <Route path="/dispatch" element={<Dispatch />} />
             <Route path="/ledger" element={<Ledger />} />
+            <Route path="/payouts" element={<Payouts />} />
           </Route>
         </Routes>
       </Router>

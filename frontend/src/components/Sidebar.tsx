@@ -1,5 +1,5 @@
 import { NavLink, useNavigate } from 'react-router-dom';
-import { LayoutDashboard, Package, Truck, FileText, Settings, LogOut } from 'lucide-react';
+import { LayoutDashboard, Package, Truck, FileText, Settings, LogOut, Wallet } from 'lucide-react';
 import { useAuthStore } from '../store/authStore';
 
 export default function Sidebar() {
@@ -15,6 +15,7 @@ export default function Sidebar() {
     { to: '/dashboard', icon: LayoutDashboard, label: 'Dashboard' },
     { to: '/shipments', icon: Package, label: 'Shipments' },
     { to: '/dispatch', icon: Truck, label: 'Dispatch' },
+    { to: '/payouts', icon: Wallet, label: 'Payouts' },
     { to: '/ledger', icon: FileText, label: 'Ledger' },
     { to: '/settings', icon: Settings, label: 'Settings' },
   ];
