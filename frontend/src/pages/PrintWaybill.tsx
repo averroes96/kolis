@@ -65,9 +65,9 @@ export default function PrintWaybill() {
         </div>
       </div>
 
-      <div className="py-8 bg-slate-100 flex flex-col items-center space-y-8 no-print">
+      <div className="py-8 bg-slate-100 flex flex-col items-center space-y-8 print:py-0 print:bg-white print:block print:space-y-0">
         {shipments.map((shipment, index) => (
-          <div key={shipment.id} className={`label-container w-[100mm] h-[150mm] bg-white p-4 flex flex-col border border-black box-border shadow-md ${index !== shipments.length - 1 ? 'page-break' : ''}`}>
+          <div key={shipment.id} className={`label-container w-[100mm] h-[150mm] bg-white p-4 flex flex-col border border-black box-border shadow-md print:shadow-none print:mx-auto ${index !== shipments.length - 1 ? 'page-break' : ''}`}>
             {/* Header */}
             <div className="flex justify-between items-center border-b-2 border-black pb-2 mb-4">
               <div className="text-2xl font-black uppercase tracking-tighter">KOLIS</div>
