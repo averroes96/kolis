@@ -5,6 +5,8 @@ import Login from './pages/Login';
 import Dashboard from './pages/Dashboard';
 import CreateShipment from './pages/CreateShipment';
 import PrintWaybill from './pages/PrintWaybill';
+import Wallet from './pages/Wallet';
+import PrintInvoice from './pages/PrintInvoice';
 
 const queryClient = new QueryClient({
   defaultOptions: {
@@ -41,9 +43,19 @@ export default function App() {
               <CreateShipment />
             </ProtectedRoute>
           } />
+          <Route path="/wallet" element={
+            <ProtectedRoute>
+              <Wallet />
+            </ProtectedRoute>
+          } />
           <Route path="/print/:id" element={
             <ProtectedRoute>
               <PrintWaybill />
+            </ProtectedRoute>
+          } />
+          <Route path="/print-invoice/:id" element={
+            <ProtectedRoute>
+              <PrintInvoice />
             </ProtectedRoute>
           } />
         </Routes>

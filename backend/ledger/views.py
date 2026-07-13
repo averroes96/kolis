@@ -13,8 +13,12 @@ class LedgerEntryViewSet(viewsets.ReadOnlyModelViewSet):
     def get_queryset(self):
         qs = LedgerEntry.tenant_objects.all()
         if getattr(self.request.user, 'role', None) == 'seller':
-            # account_ref is a string storing the seller.id, so we filter by it
             qs = qs.filter(account_type=LedgerEntry.AccountType.SELLER, account_ref=str(self.request.user.seller_link.seller.id))
+        
+        statement_id = self.request.query_params.get('statement')
+        if statement_id:
+            qs = qs.filter(statement_id=statement_id)
+            
         return qs
 
 class PayoutStatementViewSet(viewsets.ReadOnlyModelViewSet):
